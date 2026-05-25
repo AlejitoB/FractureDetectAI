@@ -16,7 +16,7 @@ from chatbot_nlp import chatbot
 
 app = Flask(__name__)
 
-BASE = r"C:\ProyectoFinalAI"
+BASE = os.path.dirname(os.path.abspath(__file__))
 
 import tensorflow as tf
 
