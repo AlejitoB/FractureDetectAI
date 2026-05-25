@@ -23,12 +23,12 @@ import tensorflow as tf
 print("Cargando modelos...")
 
 # modelo 1 - fractura vs normal
-modelo1  = tf.keras.models.load_model(os.path.join(BASE, 'mejor_modelo.keras'))
+modelo1  = tf.keras.models.load_model(os.path.join(BASE, 'mejor_modelo.h5'))
 meta1    = json.load(open(os.path.join(BASE, 'model_metadata.json')))
 indices1 = meta1.get('class_indices', {'fractured': 0, 'not fractured': 1})
 
 # modelo 3 - parte del cuerpo MURA
-modelo3  = tf.keras.models.load_model(os.path.join(BASE, 'modelo_mura_final.keras'))
+modelo3  = tf.keras.models.load_model(os.path.join(BASE, 'modelo_mura_final.h5'))
 meta3    = json.load(open(os.path.join(BASE, 'metadata_mura.json')))
 indices3 = meta3.get('class_indices', {})
 clases3  = meta3.get('clases', [])
