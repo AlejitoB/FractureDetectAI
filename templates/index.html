@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FractureDetect AI — Sistema de Deteccion de Fracturas</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: #07101f; color: #b8cfe8; min-height: 100vh; font-size: 14px; }
+
+/* topbar */
+.topbar { background: #0b1a2e; border-bottom: 1px solid #162d4f; padding: 0 2rem; height: 52px; display: flex; align-items: center; justify-content: space-between; }
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-box { width: 32px; height: 32px; background: #1562a0; border-radius: 7px; display: flex; align-items: center; justify-content: center; }
+.logo-box svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; }
+.logo-name { font-size: 0.95rem; font-weight: 600; color: #dde8f5; letter-spacing: -0.01em; }
+.logo-sub  { font-size: 0.62rem; color: #4a7aab; letter-spacing: 0.06em; text-transform: uppercase; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.chip { padding: 3px 10px; border-radius: 5px; font-size: 0.67rem; font-weight: 500; letter-spacing: 0.04em; }
+.chip-green { background: rgba(34,197,94,0.1); color: #4ade80; border: 1px solid rgba(74,222,128,0.2); }
+.chip-gray  { background: rgba(100,116,139,0.15); color: #94a3b8; border: 1px solid rgba(100,116,139,0.2); }
+.topbar-clock { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: #4a7aab; margin-left: 6px; }
+
+/* layout */
+.wrap { padding: 1.2rem 2rem; display: flex; flex-direction: column; gap: 1rem; }
+
+/* card */
+.card { background: #0b1a2e; border: 1px solid #162d4f; border-radius: 12px; }
+.card-head { padding: 0.7rem 1.2rem; border-bottom: 1px solid #162d4f; display: flex; align-items: center; gap: 8px; }
+.card-head-dot { width: 6px; height: 6px; border-radius: 50%; background: #1562a0; flex-shrink: 0; }
+.card-head-title { font-size: 0.67rem; font-weight: 600; color: #4a7aab; text-transform: uppercase; letter-spacing: 0.1em; }
+.card-body { padding: 1rem 1.2rem; }
+
+/* form */
+.form-row { display: grid; grid-template-columns: 2fr 0.7fr 0.7fr 2fr; gap: 10px; }
+.fg { display: flex; flex-direction: column; gap: 4px; }
+.fg label { font-size: 0.65rem; font-weight: 600; color: #4a7aab; text-transform: uppercase; letter-spacing: 0.07em; }
+.fg input, .fg select { background: #07101f; border: 1px solid #162d4f; border-radius: 6px; padding: 0.45rem 0.75rem; color: #b8cfe8; font-family: 'Inter', sans-serif; font-size: 0.82rem; outline: none; transition: border-color 0.15s; }
+.fg input:focus, .fg select:focus { border-color: #1562a0; }
+.fg select option { background: #0b1a2e; }
+.fg input::placeholder { color: #2a4566; }
+
+/* two col */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+/* upload */
+.upload-area { border: 1.5px dashed #162d4f; border-radius: 8px; padding: 1.8rem 1rem; text-align: center; cursor: pointer; transition: all 0.2s; background: #07101f; }
+.upload-area:hover { border-color: #1562a0; background: rgba(21,98,160,0.05); }
+.upload-area svg { width: 32px; height: 32px; stroke: #2a4566; fill: none; stroke-width: 1.5; margin-bottom: 8px; }
+.upload-area p { color: #4a7aab; font-size: 0.8rem; }
+.upload-area span { color: #2a4566; font-size: 0.7rem; }
+
+.preview-wrap { position: relative; display: none; margin-bottom: 0.8rem; }
+#preview { width: 100%; height: 200px; object-fit: contain; border-radius: 8px; border: 1px solid #162d4f; background: #040a12; display: block; }
+.btn-change { position: absolute; top: 7px; right: 7px; background: rgba(7,16,31,0.9); border: 1px solid #162d4f; color: #4a7aab; border-radius: 5px; padding: 3px 9px; font-size: 0.67rem; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.15s; }
+.btn-change:hover { background: #162d4f; color: #b8cfe8; }
+
+.btn-scan { width: 100%; margin-top: 0.7rem; padding: 0.65rem; border: none; border-radius: 7px; background: #1562a0; color: #fff; font-family: 'Inter', sans-serif; font-size: 0.85rem; font-weight: 600; cursor: pointer; letter-spacing: 0.01em; transition: background 0.2s; }
+.btn-scan:hover { background: #1a75bc; }
+.btn-scan:disabled { background: #0d2845; color: #2a4566; cursor: not-allowed; }
+
+.spinner { display: none; text-align: center; padding: 0.8rem; }
+.spin-ring { width: 28px; height: 28px; border: 2.5px solid #162d4f; border-top-color: #1562a0; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 5px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin-txt { font-size: 0.72rem; color: #4a7aab; }
+
+/* resultado */
+.res-placeholder { color: #2a4566; font-size: 0.8rem; text-align: center; padding: 2.5rem 1rem; }
+
+.alert { border-radius: 8px; padding: 0.75rem 1rem; margin: 0.6rem 0; display: none; }
+.alert-danger  { background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.2); }
+.alert-success { background: rgba(34,197,94,0.07); border: 1px solid rgba(34,197,94,0.2); }
+.alert-info    { background: rgba(21,98,160,0.1);  border: 1px solid rgba(21,98,160,0.25); }
+
+.alert-title { font-size: 0.88rem; font-weight: 600; color: #dde8f5; margin-bottom: 2px; display: flex; align-items: center; gap: 7px; }
+.alert-sub   { font-size: 0.75rem; color: #7a9bbf; }
+
+/* indicador */
+.ind { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.ind-red    { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,0.5); }
+.ind-green  { background: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,0.5); }
+.ind-purple { background: #8b5cf6; box-shadow: 0 0 6px rgba(139,92,246,0.5); }
+
+/* prob bar */
+.prob-row { margin: 0.4rem 0; }
+.prob-meta { display: flex; justify-content: space-between; font-size: 0.7rem; color: #4a7aab; margin-bottom: 3px; font-family: 'JetBrains Mono', monospace; }
+.bar-bg { background: #07101f; border-radius: 3px; height: 4px; overflow: hidden; border: 1px solid #162d4f; }
+.bar-fg { height: 100%; border-radius: 3px; transition: width 1s ease; }
+.bar-red    { background: #ef4444; }
+.bar-green  { background: #22c55e; }
+
+/* partes tabla */
+.partes-table { width: 100%; border-collapse: collapse; margin-top: 0.6rem; }
+.partes-table th { font-size: 0.62rem; font-weight: 600; color: #4a7aab; text-transform: uppercase; letter-spacing: 0.08em; padding: 0.3rem 0.5rem; border-bottom: 1px solid #162d4f; text-align: left; }
+.partes-table td { font-size: 0.75rem; color: #7a9bbf; padding: 0.3rem 0.5rem; border-bottom: 1px solid rgba(22,45,79,0.5); }
+.partes-table tr.top td { color: #dde8f5; font-weight: 500; background: rgba(21,98,160,0.08); }
+.partes-table .pct { font-family: 'JetBrains Mono', monospace; color: #4a7aab; }
+.partes-table tr.top .pct { color: #8b5cf6; }
+
+/* paciente resumen */
+.paciente-row { display: flex; gap: 1.5rem; padding: 0.6rem 0.8rem; background: #07101f; border-radius: 7px; margin-bottom: 0.7rem; border: 1px solid #162d4f; display: none; }
+.p-item { }
+.p-lbl { font-size: 0.62rem; color: #4a7aab; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 600; }
+.p-val { font-size: 0.8rem; color: #dde8f5; font-weight: 500; margin-top: 1px; }
+
+.timestamp { font-size: 0.67rem; color: #2a4566; font-family: 'JetBrains Mono', monospace; margin-top: 0.8rem; }
+
+/* chat flotante */
+.fab { position: fixed; bottom: 24px; right: 24px; z-index: 1000; width: 48px; height: 48px; background: #1562a0; border: none; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(21,98,160,0.4); transition: all 0.2s; }
+.fab:hover { background: #1a75bc; transform: scale(1.05); }
+.fab svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2; }
+.fab-notif { position: absolute; top: -2px; right: -2px; width: 14px; height: 14px; background: #22c55e; border-radius: 50%; border: 2px solid #07101f; font-size: 8px; color: #07101f; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+
+.chat-win { position: fixed; bottom: 80px; right: 24px; z-index: 999; width: 340px; height: 490px; background: #0b1a2e; border: 1px solid #162d4f; border-radius: 14px; display: none; flex-direction: column; box-shadow: 0 12px 40px rgba(0,0,0,0.5); overflow: hidden; }
+.chat-win.open { display: flex; animation: su 0.2s ease; }
+@keyframes su { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+.chat-hdr { background: #07101f; border-bottom: 1px solid #162d4f; padding: 0.75rem 1rem; display: flex; align-items: center; justify-content: space-between; }
+.chat-hdr-l { display: flex; align-items: center; gap: 9px; }
+.chat-avatar { width: 30px; height: 30px; background: #0d2845; border: 1px solid #162d4f; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.chat-avatar svg { width: 16px; height: 16px; fill: none; stroke: #4a7aab; stroke-width: 2; }
+.chat-hdr-name { font-size: 0.82rem; font-weight: 600; color: #dde8f5; }
+.chat-hdr-status { font-size: 0.62rem; color: #4ade80; }
+.btn-close-chat { background: none; border: none; color: #4a7aab; font-size: 1rem; cursor: pointer; width: 26px; height: 26px; border-radius: 5px; display: flex; align-items: center; justify-content: center; }
+.btn-close-chat:hover { background: #162d4f; color: #b8cfe8; }
+
+.chat-msgs { flex: 1; overflow-y: auto; padding: 0.7rem; scrollbar-width: thin; scrollbar-color: #162d4f transparent; }
+.chat-msgs::-webkit-scrollbar { width: 3px; }
+.chat-msgs::-webkit-scrollbar-thumb { background: #162d4f; border-radius: 2px; }
+
+.bubble-wrap { margin: 0.35rem 0; }
+.bubble-user { background: #0d2845; border: 1px solid #1562a0; border-radius: 10px 10px 3px 10px; padding: 0.5rem 0.8rem; margin-left: 20%; font-size: 0.77rem; color: #b8cfe8; line-height: 1.5; }
+.bubble-bot  { background: #07101f; border: 1px solid #162d4f; border-radius: 10px 10px 10px 3px; padding: 0.5rem 0.8rem; margin-right: 5%; font-size: 0.77rem; color: #94b8d8; line-height: 1.6; white-space: pre-line; }
+
+.chat-chips { padding: 0 0.7rem 0.5rem; display: flex; flex-wrap: wrap; gap: 4px; }
+.chip-q { background: #07101f; border: 1px solid #162d4f; color: #4a7aab; border-radius: 4px; padding: 3px 8px; font-size: 0.68rem; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.15s; }
+.chip-q:hover { background: #162d4f; color: #b8cfe8; }
+
+.chat-footer { padding: 0.6rem 0.7rem; border-top: 1px solid #162d4f; display: flex; gap: 6px; }
+.chat-inp { flex: 1; background: #07101f; border: 1px solid #162d4f; border-radius: 6px; padding: 0.45rem 0.75rem; color: #b8cfe8; font-family: 'Inter', sans-serif; font-size: 0.77rem; outline: none; }
+.chat-inp:focus { border-color: #1562a0; }
+.chat-sub { background: #1562a0; border: none; border-radius: 6px; padding: 0.45rem 0.75rem; cursor: pointer; color: #fff; font-size: 0.8rem; transition: background 0.15s; }
+.chat-sub:hover { background: #1a75bc; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-box">
+      <svg viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+    </div>
+    <div>
+      <div class="logo-name">FractureDetect AI</div>
+      <div class="logo-sub">Sistema Clinico de Deteccion de Fracturas Oseas</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="chip chip-green">En linea</span>
+    <span class="chip chip-gray">MobileNetV2</span>
+    <span class="chip chip-gray">MURA Stanford</span>
+    <span class="topbar-clock" id="reloj"></span>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- paciente -->
+  <div class="card">
+    <div class="card-head"><div class="card-head-dot"></div><div class="card-head-title">Datos del Paciente</div></div>
+    <div class="card-body">
+      <div class="form-row">
+        <div class="fg"><label>Nombre completo</label><input id="fNombre" type="text" placeholder="Nombre y apellidos"></div>
+        <div class="fg"><label>Edad</label><input id="fEdad" type="number" placeholder="Anos" min="1" max="120"></div>
+        <div class="fg"><label>Sexo</label>
+          <select id="fSexo"><option value="">--</option><option>Masculino</option><option>Femenino</option><option>Otro</option></select>
+        </div>
+        <div class="fg"><label>Motivo de consulta</label><input id="fMotivo" type="text" placeholder="Caida, trauma, dolor..."></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- analisis -->
+  <div class="two-col">
+
+    <!-- izq -->
+    <div class="card">
+      <div class="card-head"><div class="card-head-dot"></div><div class="card-head-title">Radiografia de Entrada</div></div>
+      <div class="card-body">
+        <div class="upload-area" id="uploadZone" onclick="document.getElementById('fi').click()">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <p>Arrastra o selecciona una radiografia</p>
+          <span>Codo · Muneca · Mano · Hombro · Humero · Antebrazo · Dedo</span>
+        </div>
+        <input type="file" id="fi" accept="image/*" style="display:none" onchange="load(event)">
+
+        <div class="preview-wrap" id="pw">
+          <img id="preview" alt="Rx">
+          <button class="btn-change" onclick="reset()">Cambiar imagen</button>
+        </div>
+
+        <button class="btn-scan" id="btnScan" onclick="scan()" disabled>Ejecutar Analisis</button>
+        <div class="spinner" id="spin"><div class="spin-ring"></div><div class="spin-txt" id="spinTxt">Procesando...</div></div>
+      </div>
+    </div>
+
+    <!-- der -->
+    <div class="card">
+      <div class="card-head"><div class="card-head-dot"></div><div class="card-head-title">Resultado del Analisis</div></div>
+      <div class="card-body">
+
+        <div class="res-placeholder" id="ph">Ejecute el analisis para ver los resultados</div>
+
+        <div class="paciente-row" id="prow"></div>
+
+        <div class="alert alert-danger" id="aFrac">
+          <div class="alert-title"><div class="ind ind-red"></div>Fractura Detectada</div>
+          <div class="alert-sub" id="aFracSub"></div>
+        </div>
+        <div class="alert alert-success" id="aNorm">
+          <div class="alert-title"><div class="ind ind-green"></div>Sin Fractura — Normal</div>
+          <div class="alert-sub" id="aNormSub"></div>
+        </div>
+
+        <div id="bars" style="display:none;margin:0.5rem 0">
+          <div class="prob-row">
+            <div class="prob-meta"><span>Probabilidad de fractura</span><span id="pFrac">0.0%</span></div>
+            <div class="bar-bg"><div class="bar-fg bar-red" id="bFrac" style="width:0%"></div></div>
+          </div>
+          <div class="prob-row">
+            <div class="prob-meta"><span>Probabilidad normal</span><span id="pNorm">0.0%</span></div>
+            <div class="bar-bg"><div class="bar-fg bar-green" id="bNorm" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="alert alert-info" id="aParte">
+          <div class="alert-title"><div class="ind ind-purple"></div>Region Anatomica Identificada</div>
+          <div class="alert-sub" id="aParteSub"></div>
+        </div>
+
+        <table class="partes-table" id="tPartes" style="display:none">
+          <thead><tr><th>Region</th><th>Confianza</th></tr></thead>
+          <tbody id="tBody"></tbody>
+        </table>
+
+        <div class="timestamp" id="ts"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FAB chat -->
+<button class="fab" onclick="toggleChat()" title="Asistente medico">
+  <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+  <span class="fab-notif" id="notif">1</span>
+</button>
+
+<div class="chat-win" id="chatWin">
+  <div class="chat-hdr">
+    <div class="chat-hdr-l">
+      <div class="chat-avatar">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      </div>
+      <div>
+        <div class="chat-hdr-name">Asistente Medico</div>
+        <div class="chat-hdr-status">NLP Transformers · Activo</div>
+      </div>
+    </div>
+    <button class="btn-close-chat" onclick="toggleChat()">✕</button>
+  </div>
+
+  <div class="chat-msgs" id="chatMsgs">
+    <div class="bubble-wrap">
+      <div class="bubble-bot">Hola. Soy el asistente medico de FractureDetect.
+
+Puedo responder preguntas sobre el resultado del analisis, tipos de fractura, tratamientos y funcionamiento del sistema.
+
+Escriba su consulta o ejecute un analisis.</div>
+    </div>
+  </div>
+
+  <div class="chat-chips">
+    <button class="chip-q" onclick="pq('Que resultado dio el analisis?')">Ver resultado</button>
+    <button class="chip-q" onclick="pq('Fractura de muneca')">Muneca</button>
+    <button class="chip-q" onclick="pq('Fractura de codo')">Codo</button>
+    <button class="chip-q" onclick="pq('Cual es el tratamiento?')">Tratamiento</button>
+    <button class="chip-q" onclick="pq('Cuanto tarda en sanar?')">Recuperacion</button>
+    <button class="chip-q" onclick="pq('Como funciona el modelo de IA?')">Modelo IA</button>
+  </div>
+
+  <div class="chat-footer">
+    <input class="chat-inp" id="chatInp" placeholder="Escriba su consulta..." onkeydown="if(event.key==='Enter')send()">
+    <button class="chat-sub" onclick="send()">&#10148;</button>
+  </div>
+</div>
+
+<script>
+let r1=null, r3=null, img64=null, chatOpen=false;
+const PARTES={XR_ELBOW:'Codo',XR_FINGER:'Dedo',XR_FOREARM:'Antebrazo',XR_HAND:'Mano',XR_HUMERUS:'Humero',XR_SHOULDER:'Hombro',XR_WRIST:'Muneca'};
+
+function tick(){const n=new Date();document.getElementById('reloj').textContent=n.toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'});}
+tick();setInterval(tick,1000);
+
+function toggleChat(){
+  chatOpen=!chatOpen;
+  document.getElementById('chatWin').classList.toggle('open',chatOpen);
+  document.getElementById('notif').style.display=chatOpen?'none':'flex';
+  if(chatOpen){const m=document.getElementById('chatMsgs');m.scrollTop=m.scrollHeight;}
+}
+
+const z=document.getElementById('uploadZone');
+z.addEventListener('dragover',e=>{e.preventDefault();z.style.borderColor='#1562a0';});
+z.addEventListener('dragleave',()=>z.style.borderColor='#162d4f');
+z.addEventListener('drop',e=>{e.preventDefault();z.style.borderColor='#162d4f';if(e.dataTransfer.files[0])process(e.dataTransfer.files[0]);});
+
+function load(e){if(e.target.files[0])process(e.target.files[0]);}
+function process(f){
+  const r=new FileReader();
+  r.onload=e=>{
+    img64=e.target.result;
+    document.getElementById('preview').src=img64;
+    document.getElementById('pw').style.display='block';
+    document.getElementById('uploadZone').style.display='none';
+    document.getElementById('btnScan').disabled=false;
+    clearRes();
+  };
+  r.readAsDataURL(f);
+}
+function reset(){
+  img64=null;r1=null;r3=null;
+  document.getElementById('pw').style.display='none';
+  document.getElementById('uploadZone').style.display='block';
+  document.getElementById('btnScan').disabled=true;
+  document.getElementById('fi').value='';
+  clearRes();
+}
+function clearRes(){
+  ['aFrac','aNorm','aParte','bars'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('tPartes').style.display='none';
+  document.getElementById('prow').style.display='none';
+  document.getElementById('ph').style.display='block';
+  document.getElementById('ts').textContent='';
+}
+
+async function scan(){
+  if(!img64)return;
+  document.getElementById('btnScan').disabled=true;
+  document.getElementById('spin').style.display='block';
+  clearRes();document.getElementById('ph').style.display='none';
+  try{
+    const res=await fetch('/analizar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({imagen:img64})});
+    const d=await res.json();
+    if(!d.success)throw new Error(d.error);
+    r1=d.modelo1;r3=d.modelo3;
+    showRes(d);
+    addMsg('bot',d.respuesta_chat);
+    if(!chatOpen)toggleChat();
+  }catch(e){addMsg('bot','Error: '+e.message);}
+  document.getElementById('spin').style.display='none';
+  document.getElementById('btnScan').disabled=false;
+}
+
+function showRes(d){
+  const nom=document.getElementById('fNombre').value.trim();
+  const eda=document.getElementById('fEdad').value;
+  const sex=document.getElementById('fSexo').value;
+  const mot=document.getElementById('fMotivo').value.trim();
+  if(nom||eda||sex){
+    const pr=document.getElementById('prow');
+    pr.style.display='flex';
+    let h='';
+    if(nom)h+=`<div class="p-item"><div class="p-lbl">Paciente</div><div class="p-val">${nom}</div></div>`;
+    if(eda)h+=`<div class="p-item"><div class="p-lbl">Edad</div><div class="p-val">${eda} anos</div></div>`;
+    if(sex)h+=`<div class="p-item"><div class="p-lbl">Sexo</div><div class="p-val">${sex}</div></div>`;
+    if(mot)h+=`<div class="p-item"><div class="p-lbl">Motivo</div><div class="p-val">${mot}</div></div>`;
+    pr.innerHTML=h;
+  }
+
+  const r=d.modelo1;
+  if(r.fractura_detectada){
+    document.getElementById('aFrac').style.display='block';
+    document.getElementById('aFracSub').textContent=`Confianza del modelo: ${r.confianza.toFixed(1)}%`;
+  }else{
+    document.getElementById('aNorm').style.display='block';
+    document.getElementById('aNormSub').textContent=`Confianza del modelo: ${r.confianza.toFixed(1)}%`;
+  }
+  document.getElementById('bars').style.display='block';
+  document.getElementById('pFrac').textContent=r.prob_fractura.toFixed(1)+'%';
+  document.getElementById('pNorm').textContent=r.prob_normal.toFixed(1)+'%';
+  setTimeout(()=>{
+    document.getElementById('bFrac').style.width=r.prob_fractura+'%';
+    document.getElementById('bNorm').style.width=r.prob_normal+'%';
+  },100);
+
+  if(r.fractura_detectada&&d.modelo3){
+    const r3=d.modelo3;
+    const nom3=PARTES[r3.parte]||r3.parte;
+    document.getElementById('aParte').style.display='block';
+    document.getElementById('aParteSub').textContent=`${nom3} — Confianza: ${r3.confianza.toFixed(1)}%`;
+    const tbl=document.getElementById('tPartes');
+    tbl.style.display='table';
+    const sorted=Object.entries(r3.todas).sort((a,b)=>b[1]-a[1]);
+    document.getElementById('tBody').innerHTML=sorted.map(([p,v])=>`
+      <tr class="${p===r3.parte?'top':''}">
+        <td>${PARTES[p]||p}</td>
+        <td class="pct">${v.toFixed(1)}%</td>
+      </tr>`).join('');
+  }
+  const now=new Date();
+  document.getElementById('ts').textContent=`Analizado: ${now.toLocaleString('es-CO',{dateStyle:'long',timeStyle:'medium'})}`;
+}
+
+async function send(){
+  const inp=document.getElementById('chatInp');
+  const t=inp.value.trim();if(!t)return;
+  addMsg('user',t);inp.value='';
+  try{
+    const res=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pregunta:t,resultado1:r1,resultado3:r3})});
+    const d=await res.json();
+    addMsg('bot',d.respuesta);
+  }catch(e){addMsg('bot','Error: '+e.message);}
+}
+function pq(t){document.getElementById('chatInp').value=t;send();}
+function addMsg(rol,txt){
+  const c=document.getElementById('chatMsgs');
+  const d=document.createElement('div');
+  d.className='bubble-wrap';
+  d.innerHTML=`<div class="bubble-${rol}">${txt}</div>`;
+  c.appendChild(d);c.scrollTop=c.scrollHeight;
+  if(!chatOpen&&rol==='bot')document.getElementById('notif').style.display='flex';
+}
+</script>
+</body>
+</html>

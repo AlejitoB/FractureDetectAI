@@ -1,0 +1,38 @@
+{
+  "clases": [
+    "XR_ELBOW",
+    "XR_FINGER",
+    "XR_FOREARM",
+    "XR_HAND",
+    "XR_HUMERUS",
+    "XR_SHOULDER",
+    "XR_WRIST"
+  ],
+  "class_indices": {
+    "XR_ELBOW": 0,
+    "XR_FINGER": 1,
+    "XR_FOREARM": 2,
+    "XR_HAND": 3,
+    "XR_HUMERUS": 4,
+    "XR_SHOULDER": 5,
+    "XR_WRIST": 6
+  },
+  "n_clases": 7,
+  "img_size": [
+    224,
+    224
+  ],
+  "arquitectura": "MobileNetV2 + Fine Tuning 2 fases",
+  "dataset": "MURA v1.1 - Stanford",
+  "partes": [
+    "XR_ELBOW",
+    "XR_FINGER",
+    "XR_FOREARM",
+    "XR_HAND",
+    "XR_HUMERUS",
+    "XR_SHOULDER",
+    "XR_WRIST"
+  ],
+  "acc_fase1": 0.9156862497329712,
+  "acc_fase2": 0.94248366355896
+}

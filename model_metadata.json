@@ -1,0 +1,19 @@
+{
+  "clases": [
+    "fractured",
+    "not fractured"
+  ],
+  "class_indices": {
+    "fractured": 0,
+    "not fractured": 1
+  },
+  "img_size": [
+    224,
+    224
+  ],
+  "batch_size": 8,
+  "arquitectura": "MobileNetV2 + Fine Tuning",
+  "dataset": "Bone Fracture Binary Classification",
+  "acc_fase1": 0.9903498291969299,
+  "acc_fase2": 0.9903498291969299
+}
