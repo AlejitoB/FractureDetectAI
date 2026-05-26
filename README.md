@@ -6,7 +6,6 @@ Sistema Inteligente de Detección de Fracturas Óseas y Asistente Médico con In
 ![TensorFlow](https://img.shields.io/badge/TensorFlow-DeepLearning-orange)
 ![Flask](https://img.shields.io/badge/Flask-WebApp-black)
 ![AI](https://img.shields.io/badge/AI-Medical-green)
-![Status](https://img.shields.io/badge/Status-Completed-success)
 
 ---
 
